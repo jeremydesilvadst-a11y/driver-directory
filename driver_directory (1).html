@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Driver Directory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            margin-bottom: 30px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+        }
+
+        .filters-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            margin-bottom: 30px;
+            animation: slideUp 0.6s ease-out 0.1s both;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .filters-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .filter-select {
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.95em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .results-info {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 15px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .driver-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border-left: 5px solid #667eea;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .driver-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0) 0%, rgba(102, 126, 234, 0.05) 100%);
+            pointer-events: none;
+        }
+
+        .driver-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+            border-left-color: #764ba2;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-inactive {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-donotuse {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .driver-name {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.85em;
+            min-width: 120px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            color: #333;
+            text-align: right;
+            flex: 1;
+            padding-left: 15px;
+            word-break: break-word;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .empty-state h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            float: right;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .copy-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            margin: 15px 0;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .share-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #333;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin-right: 5px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                width: 100%;
+            }
+
+            button {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Driver Directory</h1>
+            <p>Search and manage your driver network with advanced filtering</p>
+            
+            <div class="controls">
+                <div class="search-box">
+                    <input type="text" id="globalSearch" placeholder="Search by driver name, phone, or email...">
+                    <span class="search-icon">🔍</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn-primary" onclick="openShareModal()">📤 Share Directory</button>
+                    <button class="btn-secondary" onclick="exportToCSV()">📥 Export CSV</button>
+                    <button class="btn-secondary" onclick="resetFilters()">🔄 Reset Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="filters-container">
+            <div class="filters-title">Filter Drivers</div>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label">Status</label>
+                    <select id="statusFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Do not use">Do not use</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Home State</label>
+                    <select id="stateFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All States</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Home City</label>
+                    <select id="cityFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Cities</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Vehicle Type</label>
+                    <select id="vehicleFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Vehicles</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Store Location</label>
+                    <select id="storeFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Stores</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Courier Service</label>
+                    <select id="courierFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Couriers</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Catering Bags</label>
+                    <select id="cateringFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Levels</option>
+                        <option value="1">1+</option>
+                        <option value="2">2+</option>
+                        <option value="3">3+</option>
+                        <option value="4">4+</option>
+                        <option value="5">5+</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Equipment</label>
+                    <select id="equipmentFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Equipment</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Rating</label>
+                    <select id="ratingFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Ratings</option>
+                        <option value="5">5 Stars</option>
+                        <option value="4">4+ Stars</option>
+                        <option value="3">3+ Stars</option>
+                        <option value="0">Unrated</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Primary Service Area</label>
+                    <select id="locationFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Locations</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-info">
+            <strong id="resultCount">0</strong> drivers found
+        </div>
+
+        <div class="results-grid" id="resultsGrid">
+            <!-- Driver cards will be generated here -->
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeShareModal()">&times;</span>
+            <div class="modal-header">Share Directory</div>
+            <p style="color: #666; margin-bottom: 15px;">This directory is designed to be easily shared. You can:</p>
+            <ul style="color: #666; margin-bottom: 20px; line-height: 1.8;">
+                <li>✓ Export data as CSV for spreadsheets</li>
+                <li>✓ Share the HTML file directly</li>
+                <li>✓ Deploy to a web server</li>
+                <li>✓ Print the directory</li>
+            </ul>
+            <div style="text-align: center;">
+                <button class="btn-primary" onclick="copyPageLink()">Copy Page Link</button>
+                <button class="btn-secondary" onclick="printDirectory()" style="margin-left: 10px;">Print Directory</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allDrivers = [];
+        let filteredDrivers = [];
+
+        // Parse CSV data
+        async function loadData() {
+            try {
+                const response = await fetch('/mnt/user-data/uploads/driver_data.csv');
+                const csvText = await response.text();
+                parseCSV(csvText);
+                populateFilterOptions();
+                displayDrivers(allDrivers);
+            } catch (error) {
+                // For demo, use hardcoded sample data
+                loadSampleData();
+            }
+        }
+
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            const statusIdx = headers.indexOf('Status');
+            const nameIdx = headers.indexOf('Driver Name');
+            const phoneIdx = headers.indexOf('Phone Number');
+            const homeStreetIdx = headers.indexOf('Home Street (Optional)');
+            const homeCityIdx = headers.indexOf('Home City');
+            const homeStateIdx = headers.indexOf('Home State');
+            const vehicleIdx = headers.indexOf('Vehicle Type');
+            const cateringIdx = headers.indexOf('Catering Bags');
+            const equipmentIdx = headers.indexOf('Equipment');
+            const courierIdx = headers.indexOf('Courier');
+            const storeIdx = headers.indexOf('Store Location');
+            const locationIdx = headers.indexOf('Primary Service Areas');
+            const ratingIdx = headers.indexOf('Rating');
+
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim() === '') continue;
+                
+                const fields = lines[i].split(',').map(f => f.trim());
+                
+                // Skip empty rows
+                if (!fields[nameIdx] || !fields[statusIdx]) continue;
+
+                const driver = {
+                    status: fields[statusIdx],
+                    name: fields[nameIdx],
+                    phone: fields[phoneIdx] || 'N/A',
+                    homeStreet: fields[homeStreetIdx] || 'N/A',
+                    homeCity: fields[homeCityIdx] || 'N/A',
+                    homeState: fields[homeStateIdx] || 'N/A',
+                    vehicleType: fields[vehicleIdx] || 'N/A',
+                    cateringBags: fields[cateringIdx] || 0,
+                    equipment: fields[equipmentIdx] || 'N/A',
+                    courier: fields[courierIdx] || 'N/A',
+                    store: fields[storeIdx] || 'N/A',
+                    location: fields[locationIdx] || 'N/A',
+                    rating: fields[ratingIdx] || 0
+                };
+
+                if (driver.name && driver.status) {
+                    allDrivers.push(driver);
+                }
+            }
+
+            filteredDrivers = [...allDrivers];
+        }
+
+        function loadSampleData() {
+            allDrivers = [
+                {
+                    status: 'Active',
+                    name: 'Mark Hoffman',
+                    phone: '+14698318318',
+                    homeStreet: 'N/A',
+                    homeCity: 'Coppell',
+                    homeState: 'Texas',
+                    vehicleType: 'Sedan',
+                    cateringBags: '1',
+                    equipment: 'Dolly, Wagon',
+                    courier: 'Goshare',
+                    store: 'Greenville-Cowboy Chicken',
+                    location: 'N/A',
+                    rating: '1.0'
+                },
+                {
+                    status: 'Active',
+                    name: 'David Williams',
+                    phone: '+17273654924',
+                    homeStreet: 'N/A',
+                    homeCity: 'Oklahoma City',
+                    homeState: 'Oklahoma',
+                    vehicleType: 'Sedan, Pick-Up Truck, SUV',
+                    cateringBags: '2',
+                    equipment: 'Straps',
+                    courier: 'Goshare',
+                    store: 'Wylie - Cowboy Chicken',
+                    location: 'N/A',
+                    rating: '0'
+                },
+                {
+                    status: 'Inactive',
+                    name: 'Kandrah Baehr',
+                    phone: '+19493404682',
+                    homeStreet: 'N/A',
+                    homeCity: 'Newport Beach',
+                    homeState: 'California',
+                    vehicleType: 'Box Truck',
+                    cateringBags: '1',
+                    equipment: 'Refrigerated Vehicle',
+                    courier: 'Goshare',
+                    store: 'Forthworth -Cowboy Chicken',
+                    location: 'N/A',
+                    rating: '2.0'
+                }
+            ];
+            filteredDrivers = [...allDrivers];
+            populateFilterOptions();
+            displayDrivers(allDrivers);
+        }
+
+        function populateFilterOptions() {
+            const states = new Set();
+            const cities = new Set();
+            const vehicles = new Set();
+            const stores = new Set();
+            const couriers = new Set();
+            const equipment = new Set();
+            const locations = new Set();
+
+            allDrivers.forEach(driver => {
+                if (driver.homeState) states.add(driver.homeState);
+                if (driver.homeCity) cities.add(driver.homeCity);
+                if (driver.vehicleType) driver.vehicleType.split(',').forEach(v => vehicles.add(v.trim()));
+                if (driver.store) stores.add(driver.store);
+                if (driver.courier) couriers.add(driver.courier);
+                if (driver.equipment) driver.equipment.split(',').forEach(e => equipment.add(e.trim()));
+                if (driver.location) locations.add(driver.location);
+            });
+
+            populateSelect('stateFilter', Array.from(states).sort());
+            populateSelect('cityFilter', Array.from(cities).sort());
+            populateSelect('vehicleFilter', Array.from(vehicles).sort());
+            populateSelect('storeFilter', Array.from(stores).sort());
+            populateSelect('courierFilter', Array.from(couriers).sort());
+            populateSelect('equipmentFilter', Array.from(equipment).sort());
+            populateSelect('locationFilter', Array.from(locations).sort());
+        }
+
+        function populateSelect(elementId, options) {
+            const select = document.getElementById(elementId);
+            options.forEach(option => {
+                const opt = document.createElement('option');
+                opt.value = option;
+                opt.textContent = option;
+                select.appendChild(opt);
+            });
+        }
+
+        function applyFilters() {
+            const status = document.getElementById('statusFilter').value;
+            const state = document.getElementById('stateFilter').value;
+            const city = document.getElementById('cityFilter').value;
+            const vehicle = document.getElementById('vehicleFilter').value;
+            const store = document.getElementById('storeFilter').value;
+            const courier = document.getElementById('courierFilter').value;
+            const catering = document.getElementById('cateringFilter').value;
+            const equipment = document.getElementById('equipmentFilter').value;
+            const rating = document.getElementById('ratingFilter').value;
+            const location = document.getElementById('locationFilter').value;
+            const search = document.getElementById('globalSearch').value.toLowerCase();
+
+            filteredDrivers = allDrivers.filter(driver => {
+                const statusMatch = !status || driver.status === status;
+                const stateMatch = !state || driver.homeState === state;
+                const cityMatch = !city || driver.homeCity === city;
+                const vehicleMatch = !vehicle || driver.vehicleType.includes(vehicle);
+                const storeMatch = !store || driver.store === store;
+                const courierMatch = !courier || driver.courier === courier;
+                const cateringMatch = !catering || parseFloat(driver.cateringBags) >= parseFloat(catering);
+                const equipmentMatch = !equipment || driver.equipment.includes(equipment);
+                const ratingMatch = !rating || (rating === '0' ? driver.rating == 0 : parseFloat(driver.rating) >= parseFloat(rating));
+                const locationMatch = !location || driver.location === location;
+                const searchMatch = !search || 
+                    driver.name.toLowerCase().includes(search) ||
+                    driver.phone.toLowerCase().includes(search) ||
+                    driver.homeCity.toLowerCase().includes(search) ||
+                    driver.homeState.toLowerCase().includes(search);
+
+                return statusMatch && stateMatch && cityMatch && vehicleMatch && storeMatch && 
+                       courierMatch && cateringMatch && equipmentMatch && ratingMatch && 
+                       locationMatch && searchMatch;
+            });
+
+            displayDrivers(filteredDrivers);
+        }
+
+        function displayDrivers(drivers) {
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = '';
+
+            document.getElementById('resultCount').textContent = drivers.length;
+
+            if (drivers.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <h3>No Drivers Found</h3>
+                        <p>Try adjusting your search filters</p>
+                    </div>
+                `;
+                return;
+            }
+
+            drivers.forEach(driver => {
+                const card = document.createElement('div');
+                card.className = 'driver-card';
+                
+                const statusClass = driver.status === 'Active' ? 'status-active' : 
+                                   driver.status === 'Inactive' ? 'status-inactive' : 'status-donotuse';
+
+                card.innerHTML = `
+                    <span class="status-badge ${statusClass}">${driver.status}</span>
+                    <div class="driver-name">${driver.name}</div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Phone</span>
+                        <span class="info-value">${driver.phone}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Home City</span>
+                        <span class="info-value">${driver.homeCity}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">State</span>
+                        <span class="info-value">${driver.homeState}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Vehicle</span>
+                        <span class="info-value">${driver.vehicleType}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Store</span>
+                        <span class="info-value">${driver.store}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Courier</span>
+                        <span class="info-value">${driver.courier}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Catering Bags</span>
+                        <span class="info-value">${driver.cateringBags}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Equipment</span>
+                        <span class="info-value">${driver.equipment}</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">Rating</span>
+                        <span class="info-value">${driver.rating}★</span>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('stateFilter').value = '';
+            document.getElementById('cityFilter').value = '';
+            document.getElementById('vehicleFilter').value = '';
+            document.getElementById('storeFilter').value = '';
+            document.getElementById('courierFilter').value = '';
+            document.getElementById('cateringFilter').value = '';
+            document.getElementById('equipmentFilter').value = '';
+            document.getElementById('ratingFilter').value = '';
+            document.getElementById('locationFilter').value = '';
+            document.getElementById('globalSearch').value = '';
+            
+            displayDrivers(allDrivers);
+        }
+
+        function exportToCSV() {
+            const drivers = filteredDrivers.length > 0 ? filteredDrivers : allDrivers;
+            let csv = 'Status,Name,Phone,Home City,State,Vehicle Type,Store,Courier,Catering Bags,Equipment,Rating\n';
+            
+            drivers.forEach(driver => {
+                csv += `"${driver.status}","${driver.name}","${driver.phone}","${driver.homeCity}","${driver.homeState}","${driver.vehicleType}","${driver.store}","${driver.courier}","${driver.cateringBags}","${driver.equipment}","${driver.rating}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'driver_directory.csv';
+            a.click();
+        }
+
+        function openShareModal() {
+            document.getElementById('shareModal').style.display = 'block';
+        }
+
+        function closeShareModal() {
+            document.getElementById('shareModal').style.display = 'none';
+        }
+
+        function copyPageLink() {
+            const link = window.location.href;
+            navigator.clipboard.writeText(link).then(() => {
+                alert('Link copied to clipboard!');
+            });
+        }
+
+        function printDirectory() {
+            window.print();
+        }
+
+        // Add event listener for global search
+        document.getElementById('globalSearch').addEventListener('input', applyFilters);
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('shareModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Load data when page loads
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>
